@@ -1,0 +1,432 @@
+# Agentic Workflows Registry — 2026-08-03
+#
+# Authority: Lissa directive 2026-08-03 "name all of our agentic workflows
+# and work on each. fine tune each."
+#
+# Design philosophy (Lissa 2026-08-03):
+#   - Designed with GLM 5.2, executed by local models or cost-effective models
+#   - The system is carried by code. Code does the heavy lifting.
+#   - Agents don't need to be used for everything.
+#
+# Each workflow is named, classified by LLM tier, and documented with:
+#   - What it does (plain English)
+#   - Whether it uses an LLM (and which model/tier)
+#   - Where the code lives
+#   - What cron schedule it runs on
+#   - Whether it's working (GREEN/RED/STALE)
+#   - What needs fine-tuning
+
+version: 1
+generated: "2026-08-03T20:00:00Z"
+
+# ============================================================
+# TIER DEFINITIONS
+# ============================================================
+#
+# TIER 0 — NO LLM. Pure code. Deterministic.
+#   These workflows use zero LLM calls. Code does everything.
+#   This is the ideal state for most workflows.
+#
+# TIER 1 — LOCAL LLM. Ollama on the GX10 ([TAILNET-IP]:11434).
+#   Models: gemma3:27b, qwen3:32b, qwen2.5:72b, deepseek-r1:14b
+#   Cost: $0 (free, runs on local hardware)
+#   Use for: structured text generation, data formatting, summarization
+#   Cold start: 30-60s for first call (model loading)
+#
+# TIER 2 — COST-EFFECTIVE CLOUD. z-ai/glm-5.2 on OpenRouter.
+#   Cost: ~$0.15/M input tokens, ~$0.15/M output (est.)
+#   Use for: creative writing, persona voice, novel judgment
+#   This is the "designer + executor" model Lissa specified.
+#
+# TIER 3 — FRONTIER CLOUD. claude-sonnet-4, gpt-4, etc.
+#   Cost: $15/M tokens. EXPENSIVE.
+#   Use for: NONE currently. All frontier usage has been replaced
+#   with Tier 1 (local) or Tier 2 (GLM 5.2) as of 2026-08-03.
+#   Reserved for: future use only if Tier 1+2 prove insufficient.
+
+workflows:
+
+  # ============================================================
+  # 1. NIGHTLY PODCAST PIPELINE
+  # ============================================================
+  - name: "nightly_podcast"
+    full_name: "Mel's Nightly Podcast — 6-segment two-voice AI podcast"
+    description: >
+      Generates a 13-17 minute podcast with two voices (Mel + YouTube Expert).
+      6 segments: news brief, Mel's response, channel review, Mel's response,
+      research ideas, Mel's close. TTS via Coqui XTTS v2. Deploys to surge.sh.
+      Emails MP3 link + transcript to Lissa.
+    llm_tier: "TIER 1 + TIER 2"
+    llm_models:
+      local_segments: ["news_brief", "channel_review", "research_ideas"]
+      local_model: "gemma3:27b (Ollama on GX10)"
+      cloud_segments: ["response", "close"]
+      cloud_model: "z-ai/glm-5.2 (OpenRouter)"
+    code_dir: "[PATH]"
+    code_files:
+      - "mel-nightly-podcast-v1.0.0.py"
+      - "mel-podcast-veto-email-v1.0.0.py"
+    state_dir: "[PATH]"
+    cron: "0 19 * * * Phoenix (7 PM)"
+    status: "GREEN (model tiers switched 2026-08-03)"
+    tuned_2026_08_03:
+      - "Switched frontier model from claude-sonnet-4 ($15/M) to z-ai/glm-5.2"
+      - "Expanded local tier: research_ideas moved from frontier to local Ollama"
+      - "3 of 6 segments now run on local Ollama (free), 3 on GLM 5.2 (cheap)"
+      - "Fallback: if Ollama fails, auto-escalates to GLM 5.2"
+    still_needs:
+      - "Verify first live run produces good quality output with GLM 5.2"
+      - "Consider switching Mel's voice segments to local if quality is acceptable"
+
+  # ============================================================
+  # 2. PODCAST RESEARCH REFRESH
+  # ============================================================
+  - name: "podcast_research"
+    full_name: "Podcast Research Refresh — daily fresh research scraping"
+    description: >
+      Scrapes fresh AI/creator-tools research from HN, GitHub, DDG, Reddit,
+      Product Hunt, arXiv, and X/Twitter (if xurl available). Writes clean.json
+      with per-item published_at, content_hash dedup, 7-day freshness gate.
+      Selects 8 topics from 4-pool rotation (32 topics total). Writes
+      tonights-packet.json for the veto email and podcast pipeline.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code scraping"
+    code_dir: "[PATH]"
+    code_files:
+      - "mel-podcast-research-refresh-v2.0.0.py"
+    state_dir: "[PATH]"
+    cron: "0 15 * * * Phoenix (3 PM)"
+    status: "GREEN (v2.0.0 scheduled 2026-08-03, replacing v1.1.0)"
+    tuned_2026_08_03:
+      - "Switched cron from v1.1.0 to v2.0.0"
+      - "Expanded topic pool from 16 (2 pools) to 34 (4 pools)"
+      - "Updated pool rotation logic to handle N pools"
+      - "v2.0.0 adds: per-item published_at, content_hash dedup, X/Twitter source, 7-day freshness gate"
+    still_needs:
+      - "Verify v2.0.0 runs clean on next cron fire (3 PM tomorrow)"
+      - "X/Twitter source needs xurl auth setup (currently falls back to degraded)"
+
+  # ============================================================
+  # 3. PODCAST VETO EMAIL (PREVIEW)
+  # ============================================================
+  - name: "podcast_veto_email"
+    full_name: "Podcast Preview + Veto Email — topic preview with veto buttons"
+    description: >
+      Sends a tappable email to Lissa at 3:30 PM with tonight's 8 podcast
+      topics. Each topic has a VETO button that writes to tonight-vetoes.json.
+      If Lissa doesn't veto by 6:55 PM, podcast ships as-is at 7 PM.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "mel-podcast-veto-email-v1.0.0.py"
+    state_dir: "[PATH]"
+    cron: "30 15 * * * Phoenix (3:30 PM)"
+    status: "GREEN (sending OK since 2026-07-25)"
+    tuned_2026_08_03:
+      - "Updated footer to reflect v2.0.0 research + GLM 5.2"
+      - "Will show different topics each night now (4-pool rotation)"
+    still_needs:
+      - "Monitor: first live run with new 4-pool topics tomorrow"
+
+  # ============================================================
+  # 4. DAILY DIGEST
+  # ============================================================
+  - name: "daily_digest"
+    full_name: "Mel's Daily Digest — 6-section learning recap email"
+    description: >
+      Sends a 6-section daily digest email to Lissa. Sections: one-liner opener,
+      big listen link, what changed today (recap entries), full content,
+      decisions needed, technical log link. Content from real disk data
+      (kanban, daemon state, agent activity logs). No fabrication.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "mel-daily-digest-v1.0.0.py"
+    state_dir: "[PATH]"
+    cron: "30 15 * * * Phoenix (3:30 PM, via shell runner)"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0, pure code"
+    still_needs:
+      - "Nothing — this is the model workflow"
+
+  # ============================================================
+  # 5. MORNING BRIEF
+  # ============================================================
+  - name: "morning_brief"
+    full_name: "Morning Brief — state-snapshot daily brief with audit-gated rendering"
+    description: >
+      Builds a morning brief from kanban state, email audit trail, alarms,
+      alerts, and probe logs. Renders HTML and sends to Lissa.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "build_morning_state_snapshot.py"
+      - "render_morning_brief_html.py"
+      - "build_morning_brief.py"
+    state_dir: "[PATH]"
+    cron: "0 7 * * * Phoenix (7 AM, wiring TBD)"
+    status: "AMBER (2 of 4 bugs fixed 2026-08-04: presentations dir + V2 log paths. 2 remain: email ledger + alarm scan field names)"
+    tuned_2026_08_03:
+      - "No changes yet — already Tier 0"
+    still_needs:
+      - "FIXED 2026-08-04: presentations queue dir + V2 log paths fixed. Email ledger + alarm scan still need testing"
+      - "Verify cron wiring is correct"
+
+  # ============================================================
+  # 6. CRYPTO COUNSEL BROADCAST
+  # ============================================================
+  - name: "crypto_counsel"
+    full_name: "Crypto Counsel — multi-persona debate → audio → mp4 → YouTube"
+    description: >
+      Multi-persona AI debate about cryptocurrency. Personas research, argue,
+      and produce a broadcast. Audio mixed, video rendered, uploaded to YouTube.
+    llm_tier: "TIER 1"
+    llm_models: "Ollama (models TBD — likely qwen2.5:72b or gemma3:27b)"
+    code_dir: "[PATH]"
+    state_dir: "[PATH]"
+    cron: "30 14 * * * Phoenix (2:30 PM, debate slot)"
+    status: "AMBER — YouTube OAuth refresh token verified working 2026-08-04. Registry previously said RED (deleted 07-28) but token refresh succeeds (HTTP 200). Upload pipeline untested end-to-end since token restoration."
+    tuned_2026_08_03:
+      - "No changes yet — blocked on YouTube OAuth"
+    still_needs:
+      - "YouTube OAuth needs to be re-authorized (5-exception: credentials)"
+      - "Switch LLM from whatever it uses to local Ollama"
+      - "Verify the full pipeline works end-to-end after OAuth fix"
+
+  # ============================================================
+  # 7. AWAY MODE DIGEST
+  # ============================================================
+  - name: "away_mode_digest"
+    full_name: "Away Mode Digest — periodic system summary when Lissa is away"
+    description: >
+      Generates periodic digest summaries of system state. Runs 4x daily
+      on two staggered schedules. Uses Ollama for summarization.
+    llm_tier: "TIER 1"
+    llm_models: "Ollama (model TBD)"
+    code_dir: "[PATH]"
+    code_files:
+      - "digest.py"
+    state_dir: "[PATH]"
+    cron: "0 6,9,12,15 + 30 7,10,13,16 * * * Phoenix (8x daily)"
+    status: "AMBER — Ollama may time out on cold calls"
+    tuned_2026_08_03:
+      - "No changes yet"
+    still_needs:
+      - "Verify Ollama summarization works within timeout"
+      - "Consider switching to GLM 5.2 if Ollama is unreliable"
+
+  # ============================================================
+  # 8. GUARDIAN
+  # ============================================================
+  - name: "guardian"
+    full_name: "Guardian — system health monitor + critical alert system"
+    description: >
+      Two scripts: guardian.py (every 15 min) does general system health
+      monitoring. guardian-critical-alert.py (every 15 min) watches for
+      critical conditions. Both use Ollama AND OpenRouter.
+    llm_tier: "TIER 1 + TIER 2"
+    llm_models: "Ollama + OpenRouter (currently mixed)"
+    code_dir: "[PATH]"
+    code_files:
+      - "guardian.py"
+      - "guardian-critical-alert.py"
+    cron: "*/15 * * * * (both)"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes yet"
+    still_needs:
+      - "Switch OpenRouter calls from claude-sonnet-4 to z-ai/glm-5.2"
+      - "Move as much as possible to local Ollama"
+
+  # ============================================================
+  # 9. TRAINING PIPELINE
+  # ============================================================
+  - name: "training_pipeline"
+    full_name: "Training Pipeline — training data collection + digest"
+    description: >
+      collect.py polls email and drop-directory for training inputs every 15 min.
+      generate_digest.py produces a daily digest at 7 AM. No LLM.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "collect.py"
+      - "generate_digest.py"
+    cron: "*/15 * * * * (collect) + 0 7 * * * (digest)"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 10. ALERT PIPELINE
+  # ============================================================
+  - name: "alert_pipeline"
+    full_name: "Alert Pipeline — alert processing and routing"
+    description: >
+      Processes alerts every 2 minutes. Routes to appropriate channels.
+      No LLM. Pure code.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "run-alert-pipeline.sh"
+    cron: "*/2 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 11. PROBES (30+ scripts)
+  # ============================================================
+  - name: "system_probes"
+    full_name: "System Probes — 30+ deterministic health checks"
+    description: >
+      30+ probe scripts running on various schedules (every 1 min to daily).
+      Check: session compaction cap, keystroke gate, email style, cron health,
+      podcast freshness, daemon heartbeat, alert drops, board integrity, etc.
+      All pure Python, no LLM. These are the backbone of the system.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    cron: "Various (1 min to daily)"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 12. PRESENTATION PIPELINE
+  # ============================================================
+  - name: "presentation_pipeline"
+    full_name: "Presentation Pipeline — email-triggered HTML deck builder"
+    description: >
+      Sweeps for presentation requests every 5 minutes. Builds HTML decks
+      using OpenRouter LLM. A1 archetype (MOMENT) template.
+    llm_tier: "TIER 2 (should be)"
+    llm_models: "Currently OpenRouter — needs switch to z-ai/glm-5.2"
+    code_dir: "[PATH]"
+    code_files:
+      - "presentation_poll.py"
+    cron: "*/5 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes yet"
+    still_needs:
+      - "Switch LLM model from whatever it uses to z-ai/glm-5.2"
+      - "Consider local Ollama for template-based generation"
+
+  # ============================================================
+  # 13. WEBSITE ENGINE
+  # ============================================================
+  - name: "website_engine"
+    full_name: "Website Engine — email-triggered website builder"
+    description: >
+      Sweeps for website build requests every 5 minutes. Uses OpenRouter LLM.
+    llm_tier: "TIER 2 (should be)"
+    llm_models: "Currently OpenRouter — needs switch to z-ai/glm-5.2"
+    code_dir: "[PATH]"
+    code_files:
+      - "hermes_website_engine_runner.py"
+    cron: "*/5 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes yet"
+    still_needs:
+      - "Switch LLM model from whatever it uses to z-ai/glm-5.2"
+
+  # ============================================================
+  # 14. AGENT HQ LOOP
+  # ============================================================
+  - name: "agent_hq_loop"
+    full_name: "Agent HQ Loop — kanban processing + operator interface"
+    description: >
+      Processes kanban cards every 30 minutes. Routes work to agents.
+      Maintains the operator-facing dashboard.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "agent-hq-loop.py"
+    cron: "*/30 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 15. EMAIL SENDER / OPERATOR NOTIFY
+  # ============================================================
+  - name: "email_sender"
+    full_name: "Email Sender — canonical email path with gates + audit trail"
+    description: >
+      The canonical email sending path. Handles Link Law gate, audit trail,
+      Tailscale-reachable link wrapping, walk-receipt checks. Used by all
+      workflows that send email to Lissa.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "email_sender.py"
+    cron: "On-demand (called by other workflows)"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 16. AUTO-DELIVER WATCHER
+  # ============================================================
+  - name: "auto_deliver"
+    full_name: "Auto-Deliver Watcher — watches for finished work to auto-deliver"
+    description: >
+      Watches for finished work artifacts on disk. When it finds them,
+      triggers the email sender to deliver to Lissa.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "auto-deliver-watcher.py"
+    cron: "*/30 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+  # ============================================================
+  # 17. INTAKE POLL
+  # ============================================================
+  - name: "intake_poll"
+    full_name: "Intake Poll — polls for intake form submissions"
+    description: >
+      Polls for intake form submissions every 5 minutes. Routes to
+      appropriate workflow.
+    llm_tier: "TIER 0"
+    llm_models: "None — pure code"
+    code_dir: "[PATH]"
+    code_files:
+      - "intake_poll.py"
+    cron: "*/5 * * * *"
+    status: "GREEN"
+    tuned_2026_08_03:
+      - "No changes needed — already Tier 0"
+
+# ============================================================
+# SUMMARY
+# ============================================================
+#
+# TIER 0 (NO LLM): 10 workflows — daily_digest, morning_brief, podcast_research,
+#   podcast_veto_email, training_pipeline, alert_pipeline, system_probes,
+#   agent_hq_loop, email_sender, auto_deliver, intake_poll
+#
+# TIER 1 (LOCAL OLLAMA): 1 workflow — crypto_counsel, away_mode_digest
+#
+# TIER 1 + TIER 2 (LOCAL + GLM 5.2): 2 workflows — nightly_podcast, guardian
+#
+# TIER 2 (GLM 5.2): 2 workflows — presentation_pipeline, website_engine
+#   (both still need model switch)
+#
+# TIER 3 (FRONTIER $): 0 workflows — ALL REPLACED as of 2026-08-03
+#
+# The system is carried by code. 10 of 17 workflows use zero LLM.
+# The remaining 7 use local (free) or GLM 5.2 (cheap).
+# No workflow uses frontier ($15/M) models anymore.

@@ -1,0 +1,251 @@
+# SCRIPT-CLASS-TREE.yaml  v1.0.0  (2026-07-09)
+#
+# Authority: Fable counsel directive 2026-07-09, executed by Hermes
+#            under Trust Shift (operator dispatch, no Lissa tap).
+# Provenance: shipped SCT-1 receipt at
+#             [PATH]
+# Scope:     v1.0.0 ships the ROOT contract + the validator (SCT-2),
+#            the LINT-ROOT (SCT-3), one pinned skeleton (SCT-4) and
+#            HARNESS-FIXTURE (SCT-5) for DATA-TRANSFORM only.
+#            The other 5 classes are referenced as `state: design-pending`
+#            with a pointer to the decision card awaiting operator rule
+#            (per Rule 58(b) — five-exception matter, no model/script
+#            authority for items that don't yet exist on disk).
+#
+# LAW OF THE TREE (enforced in code, validate_tree.py):
+#   A child node may only NARROW its parent. Sets are subsets, temps
+#   are <= parent, forbidden stays forbidden, required stays required.
+#   Any widening is a P1 defect and the registry load must FAIL LOUD.
+#   This guarantees every leaf satisfies the root contract by construction.
+
+schema_version: 1
+spec_version: "1.1.0"
+spec_created_at_utc: "2026-07-09T22:00:00Z"
+spec_authority: "Fable counsel directive 2026-07-09; Lissa Batch 2 verdict 2026-07-09"
+spec_executor: "Hermes"
+spec_changelog:
+  - version: "1.0.0"
+    date: "2026-07-09"
+    change: "initial ship. Root + DATA-TRANSFORM resolved; 5 other classes deferred to design-pending."
+    receipt: "sct-1-yaml-authored-2026-07-09"
+  - version: "1.1.0"
+    date: "2026-07-09"
+    change: |
+      Batch 2 review verdict (Lissa via Fable 2026-07-09) fixes:
+        Fix 1 (P1): SCHEDULED-REPORT demote -> harness build -> restore LIVE.
+          - Demoted SCHEDULED-REPORT from LIVE to AUTHORED-PENDING-HARNESS (interim).
+          - Built HARNESS-RENDER (scripts/harness_render.py) — self-test PASSES
+            with golden (4/4 required_receipts fields, link_law 200 against
+            real local 200-server) + garbage (manifest validator rejects
+            missing 2/4 fields).
+          - Built probe_maureen_digest_liveness — self-test PASSES with
+            negative (3/5 days, 2 missing, fires) + positive (5/5 days,
+            clean).
+          - probe_link_law_200_check was already on disk (Rule 69, real).
+          - Restored SCHEDULED-REPORT to LIVE on green HARNESS-RENDER self-test.
+        Fix 1e: validate_tree.py widened with case 8 (LIVE leaf with absent
+          harness file or probe file on disk = load-abort defect). 11/11
+          vectors PASS. T10 (stub exemption) and T11 (DATA-TRANSFORM regression)
+          added.
+        Fix 2: Removed the superseded SCHEDULED-REPORT entry from
+          design_pending (two-entries-for-one-class = two sources of truth).
+        Fix 3: Closed phantom "ADD 3 / software-intake §4" — not in directive;
+          recorded in named-failures as a compaction artifact. Directive-
+          persistence rule registered: every Fable/Lissa directive lands
+          at ~/.hermes/knowledge/directives/<date>-<slug>.md BEFORE acting.
+        Reviewer rule: deepseek-r1:14b local @ temp 0.1 is the standing
+          reviewer (pending install receipt). OpenRouter deepseek-r1-0528
+          path closed unless it returns as a Lissa spend card.
+    receipt: "sct-8-batch2-verdict-fixes-2026-07-09"
+
+# =====================================================================
+# ROOT: SCRIPT — universal contract every generated script must satisfy
+# =====================================================================
+root:
+  id: SCRIPT
+  contract:
+    ledger_log: required                    # every run writes append-only ledger entry
+    fail_loud: required                     # named failure on any error; no silent skips
+    secrets: runtime_injection_only         # no inline secrets; skeleton injects from store
+    skeleton: hash_pinned                  # generation fills SLOT markers only
+    verifier: independent                   # generator never verifies its own output
+    lint_profile: LINT-ROOT                 # AST + secret scan + egress scan
+    sandbox_first_runs: 3                   # first 3 runs in class sandbox tier
+    promotion: receipt_gated                # promotion requires harness PASS receipt
+    default_model: ollama:llama3:latest     # REAL model on disk (verified via `ollama list`)
+    default_temp: 0.1
+    reviewer: ollama:deepseek-r1:14b       # STANDING REVIEWER per Lissa 2026-07-09
+                                            # Batch 2 verdict. LOCAL via ollama, temp 0.1.
+                                            # Install receipt: 2026-07-09T23-18Z-reviewer-install-receipt.json
+                                            # OpenRouter deepseek-r1-0528 path CLOSED unless
+                                            # Lissa spend card.
+    egress: deny_all                        # children open only what they need
+    fs_write: deny_all
+
+  # Probe attached at this node (the load-bearing rail). Born-from:
+  # the rails-not-rules doctrine (Rule 62) — the rule lands, the rail
+  # must too, or it's a wish. Probe lives at:
+  #   [PATH]
+  # Cron: 30 5 * * * (daily 05:30 UTC). Self-test mode per Rule 65.
+  probes:
+    - id: probe_script_class_narrowing
+      target_node: SCRIPT
+      born_from: "Fable counsel directive 2026-07-09; rails-not-rules"
+      cron: "30 5 * * *"
+      script: [PATH]
+      self_test_cron: "0 4 * * 0"          # weekly Sunday 04:00 UTC
+      receipt_log: [PATH]
+
+# =====================================================================
+# CHILD 1: DATA-TRANSFORM  (the one class with real substrate today)
+# =====================================================================
+children:
+  - id: DATA-TRANSFORM
+    parent: SCRIPT
+    state: LIVE
+    narrows:
+      inputs: read_only
+      fs_write: [/outputs/data-transform/<run_id>/]
+      egress: deny_all
+      temp: 0.0
+      default_model: ollama:llama3:latest
+      reviewer: ollama:deepseek-r1:14b       # inherited from ROOT, made explicit for grep-ability
+      harness: HARNESS-FIXTURE
+      probes:
+        - id: probe_data_transform_provenance
+          target_node: DATA-TRANSFORM
+          born_from: "synthetic outputs must be labeled at birth (Fable 2026-07-09)"
+          cron: "0 6 * * *"
+          stub: true  # Batch 2 review verdict (2026-07-09) caught the wish-pattern
+                      # when widening vector 8 was wired: this probe is named in
+                      # the spec but the file is not on disk. Stub-registered
+                      # with a plan to build it; the validator emits a warning
+                      # (not a load-abort) and DATA-TRANSFORM continues to load.
+                      # Build plan: probe runs harness_fixture.py --self-test,
+                      # checks manifest.provenance_label == "real", fires P0
+                      # if a synthetic fill is mislabeled.
+          build_plan:
+            path: [PATH]
+            function: "Run harness_fixture --self-test daily at 06:00 UTC; verify fixture provenance label == 'real' for the canonical sample; fire P0 named-failure on mislabel."
+            status: pending_build
+      skeleton: [PATH]
+      skeleton_pinned_sha256: "f45b7955300df701baac3a10cdd28e0509b259a9edba1ee7101b1e0673afc4ad"
+      slot_markers:
+        - "# SLOT: load_input"
+        - "# SLOT: transform_logic"
+        - "# SLOT: write_output"
+      manifest_required: true
+    children: []
+
+  # SCHEDULED-REPORT class (Lissa 2026-07-09, B+D combined)
+  # LIVE as of 2026-07-09 per operator rule. Demoted to
+  # AUTHORED-PENDING-HARNESS 2026-07-09 per Batch 2 review verdict (harness
+  # unbuilt = wish pattern). RESTORED to LIVE 2026-07-09 (spec_version 1.1.0)
+  # on the receipt of a green HARNESS-RENDER self-test:
+  #   - HARNESS-RENDER (scripts/harness_render.py) — self-test PASSES
+  #     (golden: 4/4 required_receipts + link_law 200; garbage: validator
+  #     rejects missing 2/4 fields).
+  #   - probe_maureen_digest_liveness (probes/probe_maureen_digest_liveness.py)
+  #     — self-test PASSES (negative: 2/5 missing, fires; positive: 0 missing,
+  #     clean).
+  #   - probe_link_law_200_check — already on disk (Rule 69, real).
+  # All three named rails are now on disk. The wish-pattern is closed.
+  - id: SCHEDULED-REPORT
+    parent: SCRIPT
+    state: LIVE
+    narrows:
+      delivery: operator_notify_only
+      link_law: required
+      maureen_digest: protected
+      fs_write: [/outputs/scheduled-report/<run_id>/]
+      egress: deny_all
+      temp: 0.0
+      default_model: ollama:llama3:latest
+      reviewer: ollama:deepseek-r1:14b       # inherited from ROOT, made explicit for grep-ability
+      harness: HARNESS-RENDER
+      probes:
+        - id: probe_maureen_digest_liveness
+          target_node: SCHEDULED-REPORT
+          born_from: "digest-continuity canon row 33; P0 if day missing"
+          cron: "0 6 * * 1-5"
+        - id: probe_link_law_200_check
+          target_node: SCHEDULED-REPORT
+          born_from: "Rule 69 link-law 200-check (REAL, proven)"
+          cron: "30 5 * * *"
+      skeleton: [PATH]
+      skeleton_pinned_sha256: "62d504a49ac30a01a4e875292be716701987c142cd3ae73a6575f70ef07c7fee"
+      slot_markers:
+        - "# SLOT: render_template"
+        - "# SLOT: assemble_digest"
+        - "# SLOT: link_law_check"
+        - "# SLOT: operator_notify_dispatch"
+      manifest_required: true
+      required_receipts:
+        - render_artifact_sha256
+        - link_law_200_check_pass_ts
+        - operator_notify_message_id
+        - maureen_recipient_id
+    children: []
+
+# =====================================================================
+# CHILDREN 2-6: design-pending (operator decision required, see card)
+# =====================================================================
+design_pending:
+  - id: FINANCIAL
+    parent: SCRIPT
+    state: DESIGN-PENDING
+    blockers:
+      - "no risk_engine.py on disk (Rule 60 says model/script authority is Lissa's)"
+      - "no oms_client library on disk"
+      - "no wallet-key EMS boundary implemented"
+      - "no paper-trading fixtures; no live tier authorization (real money = 5-exception)"
+    decision_card: [PATH]
+
+  - id: BROWSER-AUTO
+    parent: SCRIPT
+    state: DESIGN-PENDING
+    blockers:
+      - "no devstral-class model installed; qwen3:32b not installed locally"
+      - "playwright + dom-snapshot harness not built; container choice undecided"
+      - "Infisical secrets store unverified; runtime-injection point not implemented"
+    decision_card: [PATH]
+
+  - id: INFRA-ADMIN
+    parent: SCRIPT
+    state: DESIGN-PENDING
+    blockers:
+      - "Hermes is the operator/admin (Rule 60); INFRA-ADMIN class is self-referential — needs explicit guard"
+      - "dry-run-first + rollback-note harness not built"
+      - "executor: hermes_only constraint needs enforcement point, not prose"
+    decision_card: [PATH]
+
+  - id: EVIDENCE-CAPTURE
+    parent: SCRIPT
+    state: DESIGN-PENDING
+    blockers:
+      - "qwen2.5-small not installed; using ollama:llama3:latest as placeholder would be model-drift"
+      - "manifest_schema: evidence_v1 not declared in canon"
+      - "fs_write scope [/outputs/evidence/<run_id>/] directory not provisioned"
+    decision_card: [PATH]
+
+# =====================================================================
+# REGISTRY META
+# =====================================================================
+registry:
+  load_function: [PATH]
+  validator: [PATH]
+  cache:
+    enabled: true
+    cache_path: [PATH]
+    invalidation: spec_version_bump
+  failure_mode: "FAIL LOUD. Registry load aborts; named-failure written to [PATH] No generation runs against an invalid tree."
+
+# =====================================================================
+# ROUTER (deterministic; tied to spec_version, not LLM recall)
+# =====================================================================
+router:
+  first_pass: deterministic_tag_match       # match request tags against node selectors
+  tiebreak: ollama:llama3:latest            # REAL model on disk
+  ambiguous: resolve_to_nearest_ancestor    # more restrictive, never less
+  ledger_every_routing_decision: true       # per Rule 7 / Rule 34 discipline
+  ledger_path: [PATH]
