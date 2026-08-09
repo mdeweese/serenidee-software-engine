@@ -38,7 +38,7 @@ Multi-persona AI debate engine -> YouTube videos. 10 persona videos live. Pipeli
 Email-triggered HTML deck builder. Mel emails `#presentation` hashtag, engine builds + deploys + emails link. A1-A5 archetype templates. 4-check quality gate with self-improving review loop.
 
 ### 4. CRM (Knomad Insurance)
-FastAPI + SQLite client management. 28 clients, policy info, queryable history, SOP email automations. Phase 2 built, daily backups running.
+FastAPI + SQLite client management. Policy info, queryable history, SOP email automations. Phase 2 built, daily backups running.
 
 ## Infrastructure
 
